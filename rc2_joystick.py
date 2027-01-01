@@ -6,7 +6,7 @@ Axes, -32768..32767, up/right = max, throttle all the way down = min:
     ABS_RY left dial    ABS_RZ right dial
 Turning a dial to either end also presses a button (4 in total).
 
-    rc2_joystick.py [--debug] [--rate HZ] [--throttle-half] [--config FILE]
+    rc2_joystick.py [--debug] [--rate HZ] [--throttle-half] [--dials-as-buttons] [--config FILE]
     rc2_joystick.py --calibrate
 """
 import argparse
@@ -102,8 +102,9 @@ def poll_sticks(rc, rate):
 
 
 class VirtualJoystick:
-    def __init__(self, cal, throttle_half):
+    def __init__(self, cal, throttle_half, dials_as_buttons=False):
         self.cal = cal
+        self.dials_as_buttons = dials_as_buttons
         self.throttle_half = throttle_half
         axes = [(AXIS_CODES[ch], AbsInfo(value=OUT_MIN if ch == "throttle" else 0, min=OUT_MIN, max=OUT_MAX,
                                          fuzz=0, flat=0, resolution=0)) for ch in CHANNELS]
@@ -149,6 +150,8 @@ class VirtualJoystick:
 
     def _axis(self, ch, x):
         self.axes[ch] = x
+        if self.dials_as_buttons and ch in DIAL_BUTTONS:
+            x = 0.0  # keep the axis still so games bind the button, not the axis
         self.ui.write(e.EV_ABS, AXIS_CODES[ch], to_output(x))
 
     def _button(self, code, down):
@@ -184,7 +187,7 @@ class DebugView:
 
 def run_bridge(args):
     cal = load_calibration(args.config)
-    js = VirtualJoystick(cal, args.throttle_half)
+    js = VirtualJoystick(cal, args.throttle_half, args.dials_as_buttons)
     log(f"virtual joystick 'DJI RC 2 Joystick' at {', '.join(js.nodes()) or '(device node not readable)'}")
     if not args.config.exists():
         log(f"no calibration file at {args.config}; using defaults {RAW_MIN}/{RAW_CENTER}/{RAW_MAX}")
@@ -272,6 +275,8 @@ def main():
     ap.add_argument("--rate", type=float, default=100, help="stick polling rate in Hz (default 100)")
     ap.add_argument("--throttle-half", action="store_true",
                     help="map only the upper half of the throttle stick (rest = zero throttle)")
+    ap.add_argument("--dials-as-buttons", action="store_true",
+                    help="dials only press buttons; their axes stay centred (easier to bind in games)")
     ap.add_argument("--config", type=Path, default=DEFAULT_CONFIG, help=f"calibration file (default {DEFAULT_CONFIG})")
     ap.add_argument("--calibrate", action="store_true", help="measure centre/min/max and save to --config")
     args = ap.parse_args()

@@ -32,7 +32,10 @@ settings on the RC 2 and never goes anywhere near the firmware.
 You'll need Linux with `uinput` and `joydev` (pretty much any desktop distro
 has them), Python 3.9+, and a USB cable that actually carries data. A
 charge-only cable is the number one reason the RC 2 won't show up. I've tested
-it on Arch with an RC 2 from a Mini 4 Pro kit.
+it on Arch with an RC 2 from a Mini 4 Pro kit. It has also been used on Ubuntu
+24.04 with an RC 2 from a Mini 5 Pro, in FPV.SkyDive.
+
+On Ubuntu, `python3 -m venv` needs `sudo apt install python3-venv` first.
 
 ```sh
 git clone https://github.com/rusty407/dji-rc2-linux-joystick.git
@@ -81,6 +84,10 @@ Up and right are positive, and throttle all the way down is the minimum. Turn
 a dial most of the way to either end and it presses a button. The left dial is
 buttons 0 and 1 and the right dial is 2 and 3 (jstest numbering).
 
+A dial moves its axis and presses a button at the same time, so a game's
+"press something to bind" screen may pick the axis. With `--dials-as-buttons`
+the dial axes stay centered and only the buttons fire.
+
 ### About the throttle
 
 The RC 2's left stick springs back to the middle, so letting go means 50%
@@ -95,6 +102,7 @@ resolution, but it's a lot more forgiving.
 --debug           live values + update rate
 --rate HZ         how often to poll the sticks (default 100)
 --throttle-half   resting throttle = 0 (see above)
+--dials-as-buttons  dials only press buttons, their axes stay centered
 --calibrate       measure your sticks and save the result
 --config FILE     where calibration lives (default ~/.config/rc2-joystick/calibration.json)
 ```
@@ -114,6 +122,13 @@ axis if you want to tweak things.
   start the bridge from your normal desktop session, not over SSH.
 - **No `/dev/input/js0`**: `sudo modprobe joydev`.
 - **The game doesn't see it**: start the bridge first, then the game.
+- **FPV.SkyDive won't arm ("lower the throttle to 0%")**: run the bridge with
+  `--throttle-half` and let go of the left stick. If the HUD still shows more
+  than 0%, the game's own calibration saved too narrow a throttle range.
+  Calibrate again in the game and push the stick all the way, or close the game
+  and set the throttle axis back to `zero` 0, `min` -1, `max` 1 in
+  `~/.config/unity3d/Orqa/FPV.SkyDive/prefs` (the values are base64-encoded
+  JSON; back the file up first).
 - **`adb devices` shows the RC 2 as offline**: ignore it, that's a separate
   interface.
 
